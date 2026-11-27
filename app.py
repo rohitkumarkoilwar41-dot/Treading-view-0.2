@@ -7,16 +7,16 @@ st.set_page_config(page_title="Chart", layout="wide", initial_sidebar_state="col
 st.markdown("""
     <style>
         .stApp { background: #ffffff !important; }
-        .block-container { padding: 0.3rem 0.4rem !important; max-width: 100% !important; }
+        .block-container { padding: 0.2rem 0.3rem !important; max-width: 100% !important; }
         header, footer, #MainMenu { visibility: hidden; }
-        .topbar { background: #131722; border: 1px solid rgba(212,175,55,0.55); border-radius: 10px; padding: 7px; margin-bottom: 7px; }
+        .topbar { background: #131722; border: 1px solid rgba(212,175,55,0.55); border-radius: 8px; padding: 7px; margin-bottom: 6px; }
         .pair-row { display: flex; gap: 6px; }
         .pair-btn { flex: 1; text-align: center; padding: 8px 0px; border-radius: 8px; background: #1c1f2a; color: #fff !important; text-decoration: none !important; font-weight: 800; font-size: 13px; border: 1px solid rgba(212,175,55,0.5); }
         .pair-btn.active { background: linear-gradient(90deg, #ffe27a, #d4af37) !important; color: #000 !important; }
         .tf-row { display: flex; gap: 6px; margin-top: 6px; }
         .tf-btn { flex: 1; text-align: center; padding: 6px 0px; border-radius: 7px; background: #0f1117; color: #ccc !important; text-decoration: none !important; font-weight: 700; font-size: 12px; border: 1px solid rgba(255,255,255,0.12); }
         .tf-btn.active { background: #d4af37 !important; color: #000 !important; font-weight: 900; }
-        .viewbar { display: flex; gap: 6px; margin-bottom: 7px; }
+        .viewbar { display: flex; gap: 6px; margin-bottom: 6px; }
         .view-btn { flex: 1; text-align: center; padding: 8px 0px; border-radius: 8px; background: #131722; color: #ffd700 !important; text-decoration: none !important; font-weight: 900; font-size: 13px; border: 1px solid rgba(212,175,55,0.6); }
     </style>
 """, unsafe_allow_html=True)
@@ -59,7 +59,7 @@ if not fullscreen:
     interval_min_map = {"1": 1, "5": 5, "15": 15, "60": 60, "240": 240, "D": 1440}
     interval_min = interval_min_map.get(interval, 15)
     timer_html = f"""
-    <div style="width:100%; background:#0f1117; border:1px solid rgba(212,175,55,0.6); border-radius:10px; padding:8px 10px; font-family:sans-serif;">
+    <div style="width:100%; background:#0f1117; border:1px solid rgba(212,175,55,0.6); border-radius:8px; padding:8px 10px; font-family:sans-serif;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="color:#ccc; font-size:10px; font-weight:800;">NEXT CANDLE<br><span style="color:#fff; font-size:12px;">{pair_name} • {tf_label}</span></div>
             <div id="countdown" style="color:#ffd700; font-size:26px; font-weight:900;">--:--</div>
@@ -104,67 +104,61 @@ if not fullscreen:
     """
     components.html(timer_html, height=135)
     st.markdown(f'<div class="viewbar"><a class="view-btn" href="{link(symbol, interval, "1")}">⛶ FULL VIEW</a></div>', unsafe_allow_html=True)
-    chart_h = 680
-    comp_h = 690
+    chart_h = 620
+    comp_h = 630
 else:
     st.markdown(f'<div class="viewbar"><a class="view-btn" href="{link(symbol, interval, "0")}">✕ EXIT FULL VIEW</a></div>', unsafe_allow_html=True)
-    chart_h = 950
-    comp_h = 960
+    chart_h = 760
+    comp_h = 770
 
-# Chart + Arrow Toggle - Chart ke bagal me arrow, click karne par drawing khulega / band hoga
+# Chart - Arrow ab chart ko dobara nahi banayega, sirf reload karega, isliye blank nahi hoga
 chart_html = f"""
-<div id="chart_wrap" style="position:relative; width:100%; height:{chart_h}px; border:1px solid rgba(212,175,55,0.55); border-radius:10px; overflow:hidden; background:#ffffff;">
+<div id="chart_wrap" style="position:relative; width:100%; height:{chart_h}px; border:1px solid rgba(212,175,55,0.55); border-radius:8px; overflow:hidden; background:#ffffff; margin:0; padding:0;">
     <div id="tv_chart" style="width:100%; height:100%;"></div>
-    <div id="arrowBtn" title="Drawing kholo" style="position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:999; width:30px; height:64px; background:linear-gradient(180deg,#ffe27a,#d4af37); color:#000; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; border-radius:0 10px 10px 0; cursor:pointer; box-shadow:2px 0 10px rgba(0,0,0,0.4); user-select:none;">▶</div>
+    <div id="arrowBtn" title="Drawing kholo / band karo" style="position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:999; width:30px; height:64px; background:linear-gradient(180deg,#ffe27a,#d4af37); color:#000; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; border-radius:0 10px 10px 0; cursor:pointer; box-shadow:2px 0 10px rgba(0,0,0,0.4); user-select:none;">▶</div>
 </div>
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 <script type="text/javascript">
 var saveKey = "janta_chart_{symbol}";
-var toolsVisible = false;
-var curWidget = null;
-function createWidget(hideToolbar) {{
-  document.getElementById('tv_chart').innerHTML = "";
-  curWidget = new 【entity-TradingView¦canonical_name=TradingView】.widget({{
-    "autosize": true,
-    "symbol": "{symbol}",
-    "interval": "{interval}",
-    "timezone": "Asia/Kolkata",
-    "theme": "light",
-    "style": "1",
-    "locale": "en",
-    "toolbar_bg": "#f1f3f6",
-    "enable_publishing": false,
-    "allow_symbol_change": true,
-    "container_id": "tv_chart",
-    "hide_side_toolbar": hideToolbar,
-    "hide_top_toolbar": false,
-    "hide_legend": false,
-    "save_image": true,
-    "withdateranges": true,
-    "show_popup_button": true,
-    "backgroundColor": "#ffffff",
-    "gridColor": "rgba(0,0,0,0.06)"
+var toolsKey = "janta_tools_{symbol}";
+var toolsVisible = localStorage.getItem(toolsKey) === "show";
+var btn = document.getElementById('arrowBtn');
+btn.textContent = toolsVisible ? "◀" : "▶";
+var widget = new TradingView.widget({{
+  "autosize": true,
+  "symbol": "{symbol}",
+  "interval": "{interval}",
+  "timezone": "Asia/Kolkata",
+  "theme": "light",
+  "style": "1",
+  "locale": "en",
+  "toolbar_bg": "#f1f3f6",
+  "enable_publishing": false,
+  "allow_symbol_change": true,
+  "container_id": "tv_chart",
+  "hide_side_toolbar": !toolsVisible,
+  "hide_top_toolbar": false,
+  "hide_legend": false,
+  "save_image": true,
+  "withdateranges": true,
+  "show_popup_button": true,
+  "backgroundColor": "#ffffff",
+  "gridColor": "rgba(0,0,0,0.06)"
+}});
+widget.onChartReady(function() {{
+  try {{ var saved = localStorage.getItem(saveKey); if (saved) {{ widget.load(JSON.parse(saved)); }} }} catch(e) {{}}
+  widget.subscribe('onAutoSaveNeeded', function() {{
+    widget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} }});
   }});
-  curWidget.onChartReady(function() {{
-    try {{ var saved = localStorage.getItem(saveKey); if (saved) {{ curWidget.load(JSON.parse(saved)); }} }} catch(e) {{}}
-    curWidget.subscribe('onAutoSaveNeeded', function() {{
-      curWidget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} }});
-    }});
+}});
+btn.addEventListener('click', function() {{
+  widget.save(function(data) {{
+    try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}}
+    var next = toolsVisible ? "hide" : "show";
+    localStorage.setItem(toolsKey, next);
+    location.reload();
   }});
-}}
-createWidget(true);
-document.getElementById('arrowBtn').addEventListener('click', function() {{
-  var btn = document.getElementById('arrowBtn');
-  function toggle() {{
-    toolsVisible = !toolsVisible;
-    btn.textContent = toolsVisible ? "◀" : "▶";
-    btn.title = toolsVisible ? "Drawing band karo" : "Drawing kholo";
-    createWidget(!toolsVisible);
-  }}
-  if (curWidget) {{
-    curWidget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} toggle(); }});
-  }} else {{ toggle(); }}
 }});
 </script>
 """
-components.html(chart_html, height=comp_h)
+components.html(chart_html, height=comp_h)2
