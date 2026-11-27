@@ -3,7 +3,7 @@ import streamlit.components.v1 as components
 import urllib.parse
 
 st.set_page_config(
-    page_title="Live Chart - 【entity-TradingView¦canonical_name=TradingView】",
+    page_title="Live Chart - TradingView",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -62,6 +62,9 @@ st.markdown("""
             color: #000 !important;
             font-weight: 900;
         }
+        .note {
+            text-align:center; color:#aaa; font-size:11px; margin-top:6px;
+        }
     </style>
 """, unsafe_allow_html=True)
 
@@ -116,11 +119,11 @@ st.markdown(f"""
     </div>
 """, unsafe_allow_html=True)
 
-# COUNTDOWN TIMER - Nayi candle kitni der me banegi
+# TIMER + SESSION - Timer ke neeche session likha hoga
 interval_min_map = {"1": 1, "5": 5, "15": 15, "60": 60, "240": 240, "D": 1440}
 interval_min = interval_min_map.get(interval, 5)
 
-timer_html = f"""
+timer_session_html = f"""
 <div style="width:100%; background: linear-gradient(90deg, #1a1d2e, #131722); border:1px solid rgba(212,175,55,0.6); border-radius:12px; padding:10px 12px; font-family: sans-serif;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="color:#ccc; font-size:11px; font-weight:800; letter-spacing:1px;">⏳ NEXT CANDLE<br><span style="color:#fff; font-size:13px;">{pair_name} • {tf_label}</span></div>
@@ -132,14 +135,26 @@ timer_html = f"""
     </div>
     <div id="candle-info" style="color:#ffd700; font-size:11px; font-weight:700; margin-top:6px; text-align:center;">Loading...</div>
     <div id="live-clock" style="color:#aaa; font-size:11px; font-weight:700; margin-top:2px; text-align:center;">--</div>
+
+    <div style="height:1px; background:rgba(255,255,255,0.1); margin:10px 0;"></div>
+
+    <div id="session-main" style="text-align:center; color:#22c55e; font-size:13px; font-weight:900;">Session check ho raha hai...</div>
+    <div id="session-sub" style="text-align:center; color:#ccc; font-size:11px; font-weight:700; margin-top:3px;">--</div>
+    <div id="session-pills" style="display:flex; gap:6px; margin-top:8px;"></div>
+    <div id="session-next" style="text-align:center; color:#ffd700; font-size:11px; font-weight:700; margin-top:6px;">--</div>
 </div>
 <script>
 const intervalMin = {interval_min};
 function pad(n) {{ return String(n).padStart(2,'0'); }}
-function updateTimer() {{
+
+function getIST() {{
   const now = new Date();
   const utc = now.getTime() + now.getTimezoneOffset()*60000;
-  const ist = new Date(utc + 330*60000);
+  return new Date(utc + 330*60000);
+}}
+
+function updateTimer() {{
+  const ist = getIST();
   let totalSec = intervalMin * 60;
   let remaining = 0;
   if (intervalMin >= 1440) {{
@@ -170,34 +185,144 @@ function updateTimer() {{
   document.getElementById('candle-info').textContent = "Chal rahi candle: "+curStr+" wali | "+Math.floor(done)+"% bani | Nayi candle: "+nextStr+" par";
   document.getElementById('live-clock').textContent = "Abhi ka time IST: "+pad(ist.getHours())+":"+pad(ist.getMinutes())+":"+pad(ist.getSeconds());
 }}
+
+function updateSession() {{
+  const ist = getIST();
+  const day = ist.getDay();
+  const mins = ist.getHours()*60 + ist.getMinutes();
+  const minsExt = mins < 200 ? mins + 1440 : mins;
+
+  const sessions = [
+    {{ name: "Sydney", short: "SYD", start: 330, end: 870 }},
+    {{ name: "Tokyo / Asia", short: "ASIA", start: 390, end: 930 }},
+    {{ name: "London", short: "LON", start: 810, end: 1350 }},
+    {{ name: "New York", short: "NY", start: 1110, end: 1650 }}
+  ];
+
+  let isClosed = false;
+  if (day === 0) isClosed = true;
+  if (day === 6 && mins > 150) isClosed = true;
+  if (day === 1 && mins < 330) isClosed = true;
+
+  let active = [];
+  if (!isClosed) {{
+    sessions.forEach(function(s) {{
+      let cur = mins;
+      if (s.name === "New York" && mins < 200) cur = minsExt;
+      if (cur >= s.start && cur < s.end) active.push(s);
+    }});
+  }}
+
+  const mainEl = document.getElementById('session-main');
+  const subEl = document.getElementById('session-sub');
+  const pillsEl = document.getElementById('session-pills');
+  const nextEl = document.getElementById('session-next');
+
+  let pills = "";
+  sessions.forEach(function(s) {{
+    const isOn = active.some(a => a.name === s.name);
+    const bg = isOn ? "#22c55e" : "#2a2e3d";
+    const col = isOn ? "#000" : "#aaa";
+    const dot = isOn ? "● " : "○ ";
+    pills += '<div style="flex:1; text-align:center; padding:6px 0; border-radius:8px; background:'+bg+'; color:'+col+'; font-size:11px; font-weight:900;">'+dot+s.short+'</div>';
+  }});
+  pillsEl.innerHTML = pills;
+
+  if (isClosed) {{
+    mainEl.textContent = "🔴 MARKET BAND HAI";
+    mainEl.style.color = "#ef4444";
+    subEl.textContent = "Forex band hai. Monday 05:30 AM IST par khulega";
+    nextEl.textContent = "Agla Session: Sydney - Monday 05:30 AM";
+    return;
+  }}
+  if (active.length === 0) {{
+    mainEl.textContent = "🟡 SESSION GAP - Halki Movement";
+    mainEl.style.color = "#facc15";
+    subEl.textContent = "Abhi koi bada session nahi chal raha";
+  }} else if (active.length >= 2) {{
+    const names = active.map(a => a.name).join(" + ");
+    mainEl.textContent = "🟢 LIVE: " + names + " OVERLAP";
+    mainEl.style.color = "#22c55e";
+    subEl.textContent = "Sabse zyada movement wala time - London + New York overlap";
+  }} else {{
+    mainEl.textContent = "🟢 LIVE: " + active[0].name + " SESSION";
+    mainEl.style.color = "#22c55e";
+    if (active[0].name === "London") subEl.textContent = "London session - GOLD / EURUSD me acchi movement";
+    else if (active[0].name === "New York") subEl.textContent = "New York session - GOLD / BTC me tez movement";
+    else if (active[0].name === "Tokyo / Asia") subEl.textContent = "Asia session - Dheemi movement, range market";
+    else subEl.textContent = "Sydney session - Dheemi shuruaat";
+  }}
+
+  let nextName = "Sydney";
+  let nextTime = "05:30 AM";
+  if (active.length > 0) {{
+    if (active.some(a => a.name === "Sydney")) {{ nextName = "Tokyo / Asia"; nextTime = "06:30 AM"; }}
+    else if (active.some(a => a.name === "Tokyo / Asia")) {{ nextName = "London"; nextTime = "01:30 PM"; }}
+    else if (active.some(a => a.name === "London")) {{ nextName = "New York"; nextTime = "06:30 PM"; }}
+    else if (active.some(a => a.name === "New York")) {{ nextName = "Sydney"; nextTime = "05:30 AM Kal"; }}
+  }}
+  nextEl.textContent = "Agla Session: " + nextName + " - " + nextTime;
+}}
+
 updateTimer();
+updateSession();
 setInterval(updateTimer, 1000);
+setInterval(updateSession, 1000);
 </script>
 """
 
-components.html(timer_html, height=125)
+components.html(timer_session_html, height=250)
 
-# TradingView Chart - Live, timing ke sath
-symbol_enc = urllib.parse.quote(symbol)
-tv_url = (
-    f"https://s.tradingview.com/widgetembed/?symbol={symbol_enc}"
-    f"&interval={interval}"
-    f"&hidesidetoolbar=0"
-    f"&symboledit=1"
-    f"&saveimage=1"
-    f"&toolbarbg=131722"
-    f"&theme=dark"
-    f"&style=1"
-    f"&timezone=Asia%2FKolkata"
-    f"&withdateranges=1"
-    f"&hidevolume=0"
-    f"&allow_symbol_change=1"
-    f"&locale=en"
-)
-
-iframe_code = f"""
-<div style="width:100%; height:680px; border:1px solid rgba(212,175,55,0.55); border-radius:12px; overflow:hidden; background:#131722;">
-    <iframe src="{tv_url}" style="width:100%; height:100%; border:none;" allowtransparency="true" scrolling="no" allowfullscreen></iframe>
+# TRADINGVIEW CHART - Full Tools + Drawing Save
+chart_html = f"""
+<div style="width:100%; height:720px; border:1px solid rgba(212,175,55,0.55); border-radius:12px; overflow:hidden; background:#131722;">
+    <div id="tv_chart" style="width:100%; height:100%;"></div>
 </div>
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<script type="text/javascript">
+var saveKey = "janta_chart_{symbol}";
+var widget = new TradingView.widget({{
+  "autosize": true,
+  "symbol": "{symbol}",
+  "interval": "{interval}",
+  "timezone": "Asia/Kolkata",
+  "theme": "dark",
+  "style": "1",
+  "locale": "en",
+  "toolbar_bg": "#131722",
+  "enable_publishing": false,
+  "allow_symbol_change": true,
+  "container_id": "tv_chart",
+  "hide_side_toolbar": false,
+  "hide_top_toolbar": false,
+  "hide_legend": false,
+  "save_image": true,
+  "withdateranges": true,
+  "show_popup_button": true,
+  "backgroundColor": "#131722",
+  "gridColor": "rgba(255,255,255,0.06)"
+}});
+widget.onChartReady(function() {{
+  try {{
+    var saved = localStorage.getItem(saveKey);
+    if (saved) {{
+      widget.load(JSON.parse(saved));
+    }}
+  }} catch(e) {{}}
+  widget.subscribe('onAutoSaveNeeded', function() {{
+    widget.save(function(data) {{
+      try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}}
+    }});
+  }});
+  setInterval(function() {{
+    widget.save(function(data) {{
+      try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}}
+    }});
+  }}, 5000);
+}});
+</script>
 """
-components.html(iframe_code, height=690)
+
+components.html(chart_html, height=730)
+
+st.markdown('<div class="note">✏️ Drawing karne ke baad 5 second ruko, auto-save ho jayega. Dobara khologe to drawing wapas milegi. Left side wali patti me saare drawing tools hai, mobile me left edge wale arrow par tap karo.</div>', unsafe_allow_html=True)
