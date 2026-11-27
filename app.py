@@ -1,202 +1,171 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import urllib.parse
 
 st.set_page_config(
-    page_title="Live Chart",
+    page_title="Live Chart - 【entity-TradingView¦canonical_name=TradingView】",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# LUXURY BLACK-GOLD THEME
 st.markdown("""
     <style>
-        .stApp {
-            background: radial-gradient(circle at top, #1a1d2e 0%, #0b0d12 55%, #000000 100%) !important;
-        }
+        .stApp { background: #0b0d12 !important; }
         .block-container {
-            padding-top: 0.4rem !important;
-            padding-bottom: 0.2rem !important;
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
+            padding-top: 0.3rem !important;
+            padding-bottom: 0.1rem !important;
+            padding-left: 0.4rem !important;
+            padding-right: 0.4rem !important;
             max-width: 100% !important;
         }
         header, footer, #MainMenu {visibility: hidden;}
 
-        /* Top Luxury Header */
-        .lux-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 12px 8px 12px;
-            background: linear-gradient(90deg, rgba(212,175,55,0.18), rgba(255,255,255,0.03) 40%, rgba(212,175,55,0.18));
-            border: 1px solid rgba(212, 175, 55, 0.45);
+        .tv-topbar {
+            background: #131722;
+            border: 1px solid rgba(212,175,55,0.55);
             border-radius: 12px;
-            margin-bottom: 10px;
+            padding: 8px;
+            margin-bottom: 8px;
+            box-shadow: 0 0 20px rgba(212,175,55,0.15);
         }
-        .lux-logo {
-            font-size: 18px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            background: linear-gradient(90deg, #ffe27a, #d4af37, #b48811);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .lux-sub {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: #f8fafc;
-            margin-left: 6px;
-        }
-        .live-badge {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #0f1117;
+        .pair-row { display: flex; gap: 6px; }
+        .pair-btn {
+            flex: 1;
+            text-align: center;
+            padding: 9px 0px;
+            border-radius: 9px;
+            background: #1c1f2a;
+            color: #fff !important;
+            text-decoration: none !important;
+            font-weight: 800;
+            font-size: 13px;
             border: 1px solid rgba(212,175,55,0.5);
-            padding: 4px 10px;
-            border-radius: 20px;
+        }
+        .pair-btn.active {
+            background: linear-gradient(90deg, #ffe27a, #d4af37) !important;
+            color: #000 !important;
+            border-color: #ffd700 !important;
+        }
+        .tf-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .tf-btn {
+            flex: 1;
+            text-align: center;
+            padding: 7px 0px;
+            border-radius: 8px;
+            background: #0f1117;
+            color: #ccc !important;
+            text-decoration: none !important;
+            font-weight: 700;
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.12);
+            min-width: 0;
+        }
+        .tf-btn.active {
+            background: #d4af37 !important;
+            color: #000 !important;
+            font-weight: 900;
+        }
+        .live-line {
+            text-align: center;
             color: #ffd700;
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 700;
             letter-spacing: 1px;
-        }
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            background: #22c55e;
-            border-radius: 50%;
-            box-shadow: 0 0 0 0 rgba(34,197,94,0.7);
-            animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
-            70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
-            100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
-        }
-
-        /* Active Pair Pill */
-        .active-pill {
-            text-align: center;
-            background: linear-gradient(90deg, #d4af37, #ffe27a, #d4af37);
-            color: #000;
-            font-weight: 900;
-            font-size: 12px;
-            letter-spacing: 1px;
-            padding: 6px 10px;
-            border-radius: 20px;
-            margin-bottom: 10px;
-        }
-
-        /* Mobile par sab ek line me */
-        [data-testid="stHorizontalBlock"] {
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
-            gap: 6px !important;
-            align-items: center !important;
-        }
-        [data-testid="column"] {
-            min-width: 0 !important;
-            flex: 1 1 0 !important;
-            padding: 0px !important;
-        }
-
-        /* Premium Buttons */
-        div.stButton > button {
-            background: linear-gradient(145deg, #1c1f2a, #0f1117) !important;
-            color: #f8fafc !important;
-            border: 1px solid rgba(212, 175, 55, 0.55) !important;
-            border-radius: 10px !important;
-            font-weight: 800 !important;
-            font-size: 12px !important;
-            padding: 6px 2px !important;
-            height: 40px !important;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.4) !important;
-        }
-        div.stButton > button:hover, div.stButton > button:focus {
-            background: linear-gradient(90deg, #ffd700, #d4af37) !important;
-            color: #000000 !important;
-            border-color: #ffe27a !important;
-        }
-
-        /* Timeframe Box */
-        div[data-baseweb="select"] > div {
-            background-color: #171a23 !important;
-            border: 1px solid rgba(212, 175, 55, 0.55) !important;
-            border-radius: 10px !important;
-            color: #ffd700 !important;
-            font-weight: 800 !important;
-            font-size: 12px !important;
-            min-height: 40px !important;
+            margin-top: 6px;
         }
     </style>
 """, unsafe_allow_html=True)
 
-# Header
-st.markdown("""
-    <div class="lux-header">
-        <div><span class="lux-logo">◆ JANTA</span><span class="lux-sub">LIVE CHART</span></div>
-        <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+# URL se pair aur TF lo, taaki refresh par bhi wahi rahe
+params = st.query_params
+symbol = params.get("symbol", "OANDA:XAUUSD")
+interval = params.get("interval", "5")
+
+# Agar symbol list me nahi hai to default GOLD
+if symbol not in ["OANDA:XAUUSD", "OANDA:EURUSD", "BINANCE:BTCUSDT"]:
+    symbol = "OANDA:XAUUSD"
+if interval not in ["1", "5", "15", "60", "240", "D"]:
+    interval = "5"
+
+pairs = [
+    ("GOLD", "OANDA:XAUUSD"),
+    ("EURUSD", "OANDA:EURUSD"),
+    ("BTCUSD", "BINANCE:BTCUSDT"),
+]
+
+tfs = [
+    ("1m", "1"),
+    ("5m", "5"),
+    ("15m", "15"),
+    ("1H", "60"),
+    ("4H", "240"),
+    ("1D", "D"),
+]
+
+# Top Bar - Pair Buttons
+pair_html = ""
+for name, sym in pairs:
+    active = "active" if sym == symbol else ""
+    link = f"?symbol={urllib.parse.quote(sym)}&interval={interval}"
+    pair_html += f'<a class="pair-btn {active}" href="{link}">{name}</a>'
+
+# Top Bar - TF Buttons
+tf_html = ""
+for label, val in tfs:
+    active = "active" if val == interval else ""
+    link = f"?symbol={urllib.parse.quote(symbol)}&interval={val}"
+    tf_html += f'<a class="tf-btn {active}" href="{link}">{label}</a>'
+
+pair_name = dict(pairs).get(symbol, symbol) if False else ""
+for n, s in pairs:
+    if s == symbol:
+        pair_name = n
+
+tf_label = ""
+for lab, val in tfs:
+    if val == interval:
+        tf_label = lab
+
+st.markdown(f"""
+    <div class="tv-topbar">
+        <div class="pair-row">{pair_html}</div>
+        <div class="tf-row">{tf_html}</div>
+        <div class="live-line">● LIVE &nbsp; {pair_name} &nbsp;|&nbsp; TF: {tf_label} &nbsp;|&nbsp; Asia/Kolkata &nbsp;|&nbsp; Candle har {tf_label} me banegi</div>
     </div>
 """, unsafe_allow_html=True)
 
-if "symbol" not in st.session_state:
-    st.session_state.symbol = "OANDA:XAUUSD"
-if "pair_name" not in st.session_state:
-    st.session_state.pair_name = "GOLD • XAUUSD"
+# TradingView ka asli embed - yahi live chalega, timing ke sath
+symbol_enc = urllib.parse.quote(symbol)
+tv_url = (
+    f"https://s.tradingview.com/widgetembed/?symbol={symbol_enc}"
+    f"&interval={interval}"
+    f"&hidesidetoolbar=0"
+    f"&symboledit=1"
+    f"&saveimage=1"
+    f"&toolbarbg=131722"
+    f"&theme=dark"
+    f"&style=1"
+    f"&timezone=Asia%2FKolkata"
+    f"&withdateranges=1"
+    f"&hidevolume=0"
+    f"&allow_symbol_change=1"
+    f"&locale=en"
+)
 
-# 3 Pair Button + 1 Timeframe, ek hi line me
-c1, c2, c3, c4 = st.columns([1, 1, 1, 0.9])
-
-with c1:
-    if st.button("GOLD", use_container_width=True):
-        st.session_state.symbol = "OANDA:XAUUSD"
-        st.session_state.pair_name = "GOLD • XAUUSD"
-with c2:
-    if st.button("EURUSD", use_container_width=True):
-        st.session_state.symbol = "OANDA:EURUSD"
-        st.session_state.pair_name = "EURUSD"
-with c3:
-    if st.button("BTCUSD", use_container_width=True):
-        st.session_state.symbol = "BINANCE:BTCUSDT"
-        st.session_state.pair_name = "BTCUSD • BTCUSDT"
-with c4:
-    tf_map = {"15m": "15", "1H": "60", "4H": "240", "1D": "D"}
-    selected_tf = st.selectbox("TF", list(tf_map.keys()), index=1, label_visibility="collapsed")
-    interval = tf_map[selected_tf]
-
-# Active Pair Show
-st.markdown(f"<div class='active-pill'>● {st.session_state.pair_name} &nbsp;|&nbsp; TF: {selected_tf} &nbsp;|&nbsp; Asia/Kolkata</div>", unsafe_allow_html=True)
-
-symbol = st.session_state.symbol
-
-# SAHI TradingView Widget - tv.js se, direct tradingview.com iframe nahi
-widget_html = f"""
-<div style="width:100%; height:640px; border:1px solid rgba(212,175,55,0.55); border-radius:14px; overflow:hidden; background-color:#131722; box-shadow: 0 0 28px rgba(212,175,55,0.22);">
-    <div id="tv_chart" style="width:100%; height:100%;"></div>
+iframe_code = f"""
+<div style="width:100%; height:720px; border:1px solid rgba(212,175,55,0.55); border-radius:12px; overflow:hidden; background:#131722;">
+    <iframe
+        src="{tv_url}"
+        style="width:100%; height:100%; border:none;"
+        allowtransparency="true"
+        scrolling="no"
+        allowfullscreen>
+    </iframe>
 </div>
-<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
-<script type="text/javascript">
-new TradingView.widget({{
-  "autosize": true,
-  "symbol": "{symbol}",
-  "interval": "{interval}",
-  "timezone": "Asia/Kolkata",
-  "theme": "dark",
-  "style": "1",
-  "locale": "en",
-  "toolbar_bg": "#131722",
-  "enable_publishing": false,
-  "allow_symbol_change": true,
-  "container_id": "tv_chart",
-  "hide_side_toolbar": false,
-  "hide_top_toolbar": false,
-  "save_image": true,
-  "withdateranges": true,
-  "backgroundColor": "#131722",
-  "gridColor": "rgba(255,255,255,0.06)"
-}});
-</script>
 """
 
-components.html(widget_html, height=660, scrolling=False)
+components.html(iframe_code, height=730)
