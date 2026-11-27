@@ -45,7 +45,6 @@ for lab, val in tfs:
     if val == interval:
         tf_label = lab
 
-# Normal view me hi topbar + timer dikhega, Full View me sirf chart
 if not fullscreen:
     pair_html = ""
     for name, sym in pairs:
@@ -104,7 +103,7 @@ if not fullscreen:
     </script>
     """
     components.html(timer_html, height=135)
-    st.markdown(f'<div class="viewbar"><a class="view-btn" href="{link(symbol, interval, "1")}">⛶ FULL VIEW - Chart Lamba Karo</a></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="viewbar"><a class="view-btn" href="{link(symbol, interval, "1")}">⛶ FULL VIEW</a></div>', unsafe_allow_html=True)
     chart_h = 680
     comp_h = 690
 else:
@@ -112,40 +111,59 @@ else:
     chart_h = 950
     comp_h = 960
 
-# Chart - tv.js, Drawing Tools ke sath, width 100% fit
+# Chart + Arrow Toggle - Chart ke bagal me arrow, click karne par drawing khulega / band hoga
 chart_html = f"""
-<div style="width:100%; height:{chart_h}px; border:1px solid rgba(212,175,55,0.55); border-radius:10px; overflow:hidden; background:#ffffff;">
+<div id="chart_wrap" style="position:relative; width:100%; height:{chart_h}px; border:1px solid rgba(212,175,55,0.55); border-radius:10px; overflow:hidden; background:#ffffff;">
     <div id="tv_chart" style="width:100%; height:100%;"></div>
+    <div id="arrowBtn" title="Drawing kholo" style="position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:999; width:30px; height:64px; background:linear-gradient(180deg,#ffe27a,#d4af37); color:#000; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; border-radius:0 10px 10px 0; cursor:pointer; box-shadow:2px 0 10px rgba(0,0,0,0.4); user-select:none;">▶</div>
 </div>
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 <script type="text/javascript">
 var saveKey = "janta_chart_{symbol}";
-var widget = new TradingView.widget({{
-  "autosize": true,
-  "symbol": "{symbol}",
-  "interval": "{interval}",
-  "timezone": "Asia/Kolkata",
-  "theme": "light",
-  "style": "1",
-  "locale": "en",
-  "toolbar_bg": "#f1f3f6",
-  "enable_publishing": false,
-  "allow_symbol_change": true,
-  "container_id": "tv_chart",
-  "hide_side_toolbar": false,
-  "hide_top_toolbar": false,
-  "hide_legend": false,
-  "save_image": true,
-  "withdateranges": true,
-  "show_popup_button": true,
-  "backgroundColor": "#ffffff",
-  "gridColor": "rgba(0,0,0,0.06)"
-}});
-widget.onChartReady(function() {{
-  try {{ var saved = localStorage.getItem(saveKey); if (saved) {{ widget.load(JSON.parse(saved)); }} }} catch(e) {{}}
-  widget.subscribe('onAutoSaveNeeded', function() {{
-    widget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} }});
+var toolsVisible = false;
+var curWidget = null;
+function createWidget(hideToolbar) {{
+  document.getElementById('tv_chart').innerHTML = "";
+  curWidget = new 【entity-TradingView¦canonical_name=TradingView】.widget({{
+    "autosize": true,
+    "symbol": "{symbol}",
+    "interval": "{interval}",
+    "timezone": "Asia/Kolkata",
+    "theme": "light",
+    "style": "1",
+    "locale": "en",
+    "toolbar_bg": "#f1f3f6",
+    "enable_publishing": false,
+    "allow_symbol_change": true,
+    "container_id": "tv_chart",
+    "hide_side_toolbar": hideToolbar,
+    "hide_top_toolbar": false,
+    "hide_legend": false,
+    "save_image": true,
+    "withdateranges": true,
+    "show_popup_button": true,
+    "backgroundColor": "#ffffff",
+    "gridColor": "rgba(0,0,0,0.06)"
   }});
+  curWidget.onChartReady(function() {{
+    try {{ var saved = localStorage.getItem(saveKey); if (saved) {{ curWidget.load(JSON.parse(saved)); }} }} catch(e) {{}}
+    curWidget.subscribe('onAutoSaveNeeded', function() {{
+      curWidget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} }});
+    }});
+  }});
+}}
+createWidget(true);
+document.getElementById('arrowBtn').addEventListener('click', function() {{
+  var btn = document.getElementById('arrowBtn');
+  function toggle() {{
+    toolsVisible = !toolsVisible;
+    btn.textContent = toolsVisible ? "◀" : "▶";
+    btn.title = toolsVisible ? "Drawing band karo" : "Drawing kholo";
+    createWidget(!toolsVisible);
+  }}
+  if (curWidget) {{
+    curWidget.save(function(data) {{ try {{ localStorage.setItem(saveKey, JSON.stringify(data)); }} catch(e) {{}} toggle(); }});
+  }} else {{ toggle(); }}
 }});
 </script>
 """
