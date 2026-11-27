@@ -18,6 +18,8 @@ st.markdown("""
         .tf-btn.active { background: #d4af37 !important; color: #000 !important; font-weight: 900; }
         .viewbar { display: flex; gap: 6px; margin-bottom: 6px; }
         .view-btn { flex: 1; text-align: center; padding: 8px 0px; border-radius: 8px; background: #131722; color: #ffd700 !important; text-decoration: none !important; font-weight: 900; font-size: 13px; border: 1px solid rgba(212,175,55,0.6); }
+        .arrow-btn { display: flex; align-items: center; justify-content: center; height: 620px; background: linear-gradient(180deg,#ffe27a,#d4af37); color: #000 !important; text-decoration: none !important; font-size: 22px; font-weight: 900; border-radius: 8px; }
+        .arrow-btn-full { display: flex; align-items: center; justify-content: center; height: 760px; background: linear-gradient(180deg,#ffe27a,#d4af37); color: #000 !important; text-decoration: none !important; font-size: 22px; font-weight: 900; border-radius: 8px; }
     </style>
 """, unsafe_allow_html=True)
 
@@ -25,16 +27,20 @@ params = st.query_params
 symbol = params.get("symbol", "OANDA:XAUUSD")
 interval = params.get("interval", "15")
 fullscreen = params.get("fullscreen", "0") == "1"
-if symbol not in ["OANDA:XAUUSD", "OANDA:EURUSD", "BINANCE:BTCUSDT"]:
+tools = params.get("tools", "hide")
+if symbol not in ["OANDA:XAUUSD", "OANDA:EURUSD", "【entity-BINANCE¦canonical_name=BINANCE】:BTCUSDT"]:
     symbol = "OANDA:XAUUSD"
 if interval not in ["1", "5", "15", "60", "240", "D"]:
     interval = "15"
+if tools not in ["show", "hide"]:
+    tools = "hide"
+tools_visible = (tools == "show")
 
-pairs = [("GOLD", "OANDA:XAUUSD"), ("EURUSD", "OANDA:EURUSD"), ("BTCUSD", "BINANCE:BTCUSDT")]
+pairs = [("GOLD", "OANDA:XAUUSD"), ("EURUSD", "OANDA:EURUSD"), ("BTCUSD", "【entity-BINANCE¦canonical_name=BINANCE】:BTCUSDT")]
 tfs = [("1m", "1"), ("5m", "5"), ("15m", "15"), ("1H", "60"), ("4H", "240"), ("1D", "D")]
 
-def make_link(sym, tf, fs):
-    return "?symbol=" + urllib.parse.quote(sym) + "&interval=" + tf + "&fullscreen=" + fs
+def make_link(sym, tf, fs, tl):
+    return "?symbol=" + urllib.parse.quote(sym) + "&interval=" + tf + "&fullscreen=" + fs + "&tools=" + tl
 
 pair_name = "GOLD"
 for n, s in pairs:
@@ -49,11 +55,11 @@ if not fullscreen:
     pair_html = ""
     for name, sym in pairs:
         active = "active" if sym == symbol else ""
-        pair_html += '<a class="pair-btn ' + active + '" href="' + make_link(sym, interval, "0") + '">' + name + '</a>'
+        pair_html += '<a class="pair-btn ' + active + '" href="' + make_link(sym, interval, "0", tools) + '">' + name + '</a>'
     tf_html = ""
     for label, val in tfs:
         active = "active" if val == interval else ""
-        tf_html += '<a class="tf-btn ' + active + '" href="' + make_link(symbol, val, "0") + '">' + label + '</a>'
+        tf_html += '<a class="tf-btn ' + active + '" href="' + make_link(symbol, val, "0", tools) + '">' + label + '</a>'
     st.markdown('<div class="topbar"><div class="pair-row">' + pair_html + '</div><div class="tf-row">' + tf_html + '</div></div>', unsafe_allow_html=True)
 
     interval_min_map = {"1": 1, "5": 5, "15": 15, "60": 60, "240": 240, "D": 1440}
@@ -106,62 +112,30 @@ if not fullscreen:
     """
     timer_html = timer_template.replace("PAIR_NAME_PH", pair_name).replace("TF_LABEL_PH", tf_label).replace("INTERVAL_MIN_PH", str(interval_min))
     components.html(timer_html, height=135)
-    st.markdown('<div class="viewbar"><a class="view-btn" href="' + make_link(symbol, interval, "1") + '">FULL VIEW</a></div>', unsafe_allow_html=True)
+    st.markdown('<div class="viewbar"><a class="view-btn" href="' + make_link(symbol, interval, "1", tools) + '">FULL VIEW</a></div>', unsafe_allow_html=True)
     chart_h = 620
     comp_h = 630
+    arrow_class = "arrow-btn"
 else:
-    st.markdown('<div class="viewbar"><a class="view-btn" href="' + make_link(symbol, interval, "0") + '">EXIT FULL VIEW</a></div>', unsafe_allow_html=True)
+    st.markdown('<div class="viewbar"><a class="view-btn" href="' + make_link(symbol, interval, "0", tools) + '">EXIT FULL VIEW</a></div>', unsafe_allow_html=True)
     chart_h = 760
     comp_h = 770
+    arrow_class = "arrow-btn-full"
 
-chart_template = """
-<div id="chart_wrap" style="position:relative; width:100%; height:CHART_H_PHpx; border:1px solid rgba(212,175,55,0.55); border-radius:8px; overflow:hidden; background:#ffffff; margin:0; padding:0;">
-    <div id="tv_chart" style="width:100%; height:100%;"></div>
-    <div id="arrowBtn" title="Drawing kholo / band karo" style="position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:999; width:30px; height:64px; background:linear-gradient(180deg,#ffe27a,#d4af37); color:#000; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; border-radius:0 10px 10px 0; cursor:pointer; box-shadow:2px 0 10px rgba(0,0,0,0.4); user-select:none;">ARROW_PH</div>
-</div>
-<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
-<script type="text/javascript">
-var saveKey = "janta_chart_SYMBOL_PH";
-var toolsKey = "janta_tools_SYMBOL_PH";
-var toolsVisible = localStorage.getItem(toolsKey) === "show";
-var btn = document.getElementById('arrowBtn');
-btn.textContent = toolsVisible ? "◀" : "▶";
-var widget = new 【entity-TradingView¦canonical_name=TradingView】.widget({
-  "autosize": true,
-  "symbol": "SYMBOL_PH",
-  "interval": "INTERVAL_PH",
-  "timezone": "Asia/Kolkata",
-  "theme": "light",
-  "style": "1",
-  "locale": "en",
-  "toolbar_bg": "#f1f3f6",
-  "enable_publishing": false,
-  "allow_symbol_change": true,
-  "container_id": "tv_chart",
-  "hide_side_toolbar": !toolsVisible,
-  "hide_top_toolbar": false,
-  "hide_legend": false,
-  "save_image": true,
-  "withdateranges": true,
-  "show_popup_button": true,
-  "backgroundColor": "#ffffff",
-  "gridColor": "rgba(0,0,0,0.06)"
-});
-widget.onChartReady(function() {
-  try { var saved = localStorage.getItem(saveKey); if (saved) { widget.load(JSON.parse(saved)); } } catch(e) {}
-  widget.subscribe('onAutoSaveNeeded', function() {
-    widget.save(function(data) { try { localStorage.setItem(saveKey, JSON.stringify(data)); } catch(e) {} });
-  });
-});
-btn.addEventListener('click', function() {
-  widget.save(function(data) {
-    try { localStorage.setItem(saveKey, JSON.stringify(data)); } catch(e) {}
-    var next = toolsVisible ? "hide" : "show";
-    localStorage.setItem(toolsKey, next);
-    location.reload();
-  });
-});
-</script>
-"""
-chart_html = chart_template.replace("CHART_H_PH", str(chart_h)).replace("SYMBOL_PH", symbol).replace("INTERVAL_PH", interval).replace("ARROW_PH", "▶")
-components.html(chart_html, height=comp_h)
+hide_side = "0" if tools_visible else "1"
+next_tools = "hide" if tools_visible else "show"
+arrow_char = "◀" if tools_visible else "▶"
+arrow_link = make_link(symbol, interval, "1" if fullscreen else "0", next_tools)
+
+col_arrow, col_chart = st.columns([0.10, 0.90])
+with col_arrow:
+    st.markdown('<a class="' + arrow_class + '" href="' + arrow_link + '">' + arrow_char + '</a>', unsafe_allow_html=True)
+with col_chart:
+    tv_url = "https://s.tradingview.com/widgetembed/?symbol=" + urllib.parse.quote(symbol) + "&interval=" + interval + "&hidesidetoolbar=" + hide_side + "&symboledit=1&saveimage=1&toolbarbg=f1f3f6&theme=light&style=1&timezone=Asia%2FKolkata&withdateranges=1&hidevolume=0&allow_symbol_change=1&locale=en"
+    chart_template = """
+    <div style="width:100%; height:CHART_H_PHpx; border:1px solid rgba(212,175,55,0.55); border-radius:8px; overflow:hidden; background:#ffffff; margin:0; padding:0;">
+        <iframe src="TV_URL_PH" style="width:100%; height:100%; border:none;" scrolling="no" allowfullscreen></iframe>
+    </div>
+    """
+    chart_html = chart_template.replace("CHART_H_PH", str(chart_h)).replace("TV_URL_PH", tv_url)
+    components.html(chart_html, height=comp_h)
